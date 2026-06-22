@@ -42,7 +42,10 @@ let result = @moonsatkit.solve(builder.cnf())
 N 皇后示例：
 
 ```moonbit nocheck
+///|
 let cnf = @moonsatkit.encode_n_queens(4)
+
+///|
 let result = @moonsatkit.solve(cnf)
 ```
 

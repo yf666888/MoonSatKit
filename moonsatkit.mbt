@@ -43,6 +43,14 @@ pub(all) struct SolveResult {
 } derive(Debug)
 
 ///|
+pub(all) struct CnfStats {
+  vars : Int
+  clauses : Int
+  literals : Int
+  max_clause_len : Int
+} derive(Debug, Eq)
+
+///|
 pub fn Var::new(id : Int, name : String) -> Var {
   { id: normalize_positive(id, 1), name }
 }
@@ -156,8 +164,114 @@ pub fn CnfBuilder::equivalent(self : CnfBuilder, a : Var, b : Var) -> Unit {
 }
 
 ///|
+pub fn CnfBuilder::and_gate(
+  self : CnfBuilder,
+  out : Var,
+  inputs : Array[Var],
+) -> Unit {
+  let backward : Array[Lit] = [Lit::pos(out)]
+  for v in inputs {
+    self.add_clause([Lit::neg(out), Lit::pos(v)])
+    backward.push(Lit::neg(v))
+  }
+  self.add_clause(backward)
+}
+
+///|
+pub fn CnfBuilder::or_gate(
+  self : CnfBuilder,
+  out : Var,
+  inputs : Array[Var],
+) -> Unit {
+  let backward : Array[Lit] = [Lit::neg(out)]
+  for v in inputs {
+    self.add_clause([Lit::neg(v), Lit::pos(out)])
+    backward.push(Lit::pos(v))
+  }
+  self.add_clause(backward)
+}
+
+///|
+pub fn CnfBuilder::at_most_k_sequential(
+  self : CnfBuilder,
+  vars : Array[Var],
+  k : Int,
+  prefix? : String = "s",
+) -> Unit {
+  if k < 0 {
+    self.add_clause([])
+    return
+  }
+  if k == 0 {
+    for v in vars {
+      self.require_literal(Lit::neg(v))
+    }
+    return
+  }
+  if vars.length() <= k {
+    return
+  }
+  let counters : Array[Var] = []
+  for i = 0; i < vars.length(); i = i + 1 {
+    for j = 1; j <= k; j = j + 1 {
+      counters.push(self.new_var("\{prefix}_\{i + 1}_\{j}"))
+    }
+  }
+  for i = 0; i < vars.length(); i = i + 1 {
+    self.add_clause([Lit::neg(vars[i]), Lit::pos(counter_at(counters, k, i, 1))])
+    if i > 0 {
+      for j = 1; j <= k; j = j + 1 {
+        self.add_clause([
+          Lit::neg(counter_at(counters, k, i - 1, j)),
+          Lit::pos(counter_at(counters, k, i, j)),
+        ])
+      }
+      for j = 2; j <= k; j = j + 1 {
+        self.add_clause([
+          Lit::neg(vars[i]),
+          Lit::neg(counter_at(counters, k, i - 1, j - 1)),
+          Lit::pos(counter_at(counters, k, i, j)),
+        ])
+      }
+      self.add_clause([
+        Lit::neg(vars[i]),
+        Lit::neg(counter_at(counters, k, i - 1, k)),
+      ])
+    }
+  }
+}
+
+///|
+fn counter_at(counters : Array[Var], width : Int, row : Int, col : Int) -> Var {
+  counters[row * width + col - 1]
+}
+
+///|
 pub fn CnfBuilder::cnf(self : CnfBuilder) -> Cnf {
   Cnf::new(self.names.length(), self.clauses)
+}
+
+///|
+pub fn Cnf::stats(self : Cnf) -> CnfStats {
+  let mut literals = 0
+  let mut max_len = 0
+  for clause in self.clauses {
+    literals = literals + clause.lits.length()
+    if clause.lits.length() > max_len {
+      max_len = clause.lits.length()
+    }
+  }
+  {
+    vars: self.var_count,
+    clauses: self.clauses.length(),
+    literals,
+    max_clause_len: max_len,
+  }
+}
+
+///|
+pub fn CnfStats::to_json(self : CnfStats) -> String {
+  "{\"vars\":\{self.vars},\"clauses\":\{self.clauses},\"literals\":\{self.literals},\"max_clause_len\":\{self.max_clause_len}}"
 }
 
 ///|

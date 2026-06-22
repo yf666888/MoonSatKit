@@ -64,3 +64,70 @@ test "equivalence forces variables to share value" {
   assert_eq(result.value_of(a), 1)
   assert_eq(result.value_of(b), 1)
 }
+
+///|
+test "cnf stats summarizes literal workload" {
+  let builder = @moonsatkit.CnfBuilder::new()
+  let a = builder.new_var("a")
+  let b = builder.new_var("b")
+  builder.add_clause([@moonsatkit.Lit::pos(a), @moonsatkit.Lit::neg(b)])
+  let stats = builder.cnf().stats()
+  assert_eq(stats.vars, 2)
+  assert_eq(stats.clauses, 1)
+  assert_eq(stats.literals, 2)
+  assert_true(stats.to_json().contains("\"max_clause_len\":2"))
+}
+
+///|
+test "and gate enforces all inputs when output is true" {
+  let builder = @moonsatkit.CnfBuilder::new()
+  let a = builder.new_var("a")
+  let b = builder.new_var("b")
+  let out = builder.new_var("out")
+  builder.and_gate(out, [a, b])
+  builder.require_literal(@moonsatkit.Lit::pos(out))
+  let result = @moonsatkit.solve(builder.cnf())
+  assert_true(result.sat)
+  assert_eq(result.value_of(a), 1)
+  assert_eq(result.value_of(b), 1)
+}
+
+///|
+test "or gate supports choosing one input for true output" {
+  let builder = @moonsatkit.CnfBuilder::new()
+  let a = builder.new_var("a")
+  let b = builder.new_var("b")
+  let out = builder.new_var("out")
+  builder.or_gate(out, [a, b])
+  builder.require_literal(@moonsatkit.Lit::pos(out))
+  let result = @moonsatkit.solve(builder.cnf())
+  assert_true(result.sat)
+  assert_true(result.value_of(a) == 1 || result.value_of(b) == 1)
+}
+
+///|
+test "sequential at most k rejects too many selected variables" {
+  let builder = @moonsatkit.CnfBuilder::new()
+  let a = builder.new_var("a")
+  let b = builder.new_var("b")
+  let c = builder.new_var("c")
+  builder.at_most_k_sequential([a, b, c], 2)
+  builder.require_literal(@moonsatkit.Lit::pos(a))
+  builder.require_literal(@moonsatkit.Lit::pos(b))
+  builder.require_literal(@moonsatkit.Lit::pos(c))
+  let result = @moonsatkit.solve(builder.cnf())
+  assert_false(result.sat)
+}
+
+///|
+test "sequential at most k allows solutions within bound" {
+  let builder = @moonsatkit.CnfBuilder::new()
+  let a = builder.new_var("a")
+  let b = builder.new_var("b")
+  let c = builder.new_var("c")
+  builder.at_most_k_sequential([a, b, c], 2)
+  builder.require_literal(@moonsatkit.Lit::pos(a))
+  builder.require_literal(@moonsatkit.Lit::pos(b))
+  let result = @moonsatkit.solve(builder.cnf())
+  assert_true(result.sat)
+}

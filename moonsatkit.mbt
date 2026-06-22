@@ -1,0 +1,379 @@
+///|
+pub(all) struct Var {
+  id : Int
+  name : String
+} derive(Debug, Eq)
+
+///|
+pub(all) struct Lit {
+  var_id : Int
+  negated : Bool
+} derive(Debug, Eq)
+
+///|
+pub(all) struct Clause {
+  lits : Array[Lit]
+} derive(Debug)
+
+///|
+pub(all) struct Cnf {
+  var_count : Int
+  clauses : Array[Clause]
+} derive(Debug)
+
+///|
+pub(all) struct CnfBuilder {
+  names : Array[String]
+  clauses : Array[Clause]
+} derive(Debug)
+
+///|
+pub(all) struct UnitSearch {
+  found : Bool
+  conflict : Bool
+  lit : Lit
+} derive(Debug, Eq)
+
+///|
+pub(all) struct SolveResult {
+  sat : Bool
+  decided : Bool
+  assignment : Array[Int]
+  trace : Array[String]
+} derive(Debug)
+
+///|
+pub fn Var::new(id : Int, name : String) -> Var {
+  { id: normalize_positive(id, 1), name }
+}
+
+///|
+pub fn Lit::pos(v : Var) -> Lit {
+  { var_id: v.id, negated: false }
+}
+
+///|
+pub fn Lit::neg(v : Var) -> Lit {
+  { var_id: v.id, negated: true }
+}
+
+///|
+pub fn Lit::not(self : Lit) -> Lit {
+  { var_id: self.var_id, negated: !self.negated }
+}
+
+///|
+pub fn Lit::to_dimacs(self : Lit) -> Int {
+  if self.negated {
+    -self.var_id
+  } else {
+    self.var_id
+  }
+}
+
+///|
+pub fn Clause::new(lits : Array[Lit]) -> Clause {
+  { lits, }
+}
+
+///|
+pub fn Clause::unit(lit : Lit) -> Clause {
+  { lits: [lit] }
+}
+
+///|
+pub fn Clause::len(self : Clause) -> Int {
+  self.lits.length()
+}
+
+///|
+pub fn Cnf::new(var_count : Int, clauses : Array[Clause]) -> Cnf {
+  { var_count: normalize_positive(var_count, 0), clauses }
+}
+
+///|
+pub fn Cnf::clause_count(self : Cnf) -> Int {
+  self.clauses.length()
+}
+
+///|
+pub fn CnfBuilder::new() -> CnfBuilder {
+  { names: [], clauses: [] }
+}
+
+///|
+pub fn CnfBuilder::new_var(self : CnfBuilder, name : String) -> Var {
+  self.names.push(name)
+  Var::new(self.names.length(), name)
+}
+
+///|
+pub fn CnfBuilder::add_clause(self : CnfBuilder, lits : Array[Lit]) -> Unit {
+  self.clauses.push(Clause::new(lits))
+}
+
+///|
+pub fn CnfBuilder::require_literal(self : CnfBuilder, lit : Lit) -> Unit {
+  self.clauses.push(Clause::unit(lit))
+}
+
+///|
+pub fn CnfBuilder::at_least_one(self : CnfBuilder, vars : Array[Var]) -> Unit {
+  let lits : Array[Lit] = []
+  for v in vars {
+    lits.push(Lit::pos(v))
+  }
+  self.add_clause(lits)
+}
+
+///|
+pub fn CnfBuilder::at_most_one_pairwise(
+  self : CnfBuilder,
+  vars : Array[Var],
+) -> Unit {
+  for i = 0; i < vars.length(); i = i + 1 {
+    for j = i + 1; j < vars.length(); j = j + 1 {
+      self.add_clause([Lit::neg(vars[i]), Lit::neg(vars[j])])
+    }
+  }
+}
+
+///|
+pub fn CnfBuilder::exactly_one(self : CnfBuilder, vars : Array[Var]) -> Unit {
+  self.at_least_one(vars)
+  self.at_most_one_pairwise(vars)
+}
+
+///|
+pub fn CnfBuilder::implies(self : CnfBuilder, a : Var, b : Var) -> Unit {
+  self.add_clause([Lit::neg(a), Lit::pos(b)])
+}
+
+///|
+pub fn CnfBuilder::equivalent(self : CnfBuilder, a : Var, b : Var) -> Unit {
+  self.implies(a, b)
+  self.implies(b, a)
+}
+
+///|
+pub fn CnfBuilder::cnf(self : CnfBuilder) -> Cnf {
+  Cnf::new(self.names.length(), self.clauses)
+}
+
+///|
+pub fn Cnf::to_dimacs(self : Cnf) -> String {
+  let buf = StringBuilder()
+  buf.write_string("p cnf \{self.var_count} \{self.clauses.length()}\n")
+  for clause in self.clauses {
+    for lit in clause.lits {
+      buf.write_string("\{lit.to_dimacs()} ")
+    }
+    buf.write_string("0\n")
+  }
+  buf.to_string()
+}
+
+///|
+fn lit_value(lit : Lit, assignment : Array[Int]) -> Int {
+  let index = lit.var_id - 1
+  if index < 0 || index >= assignment.length() {
+    return -1
+  }
+  let value = assignment[index]
+  if value < 0 {
+    -1
+  } else if lit.negated {
+    if value == 0 {
+      1
+    } else {
+      0
+    }
+  } else {
+    value
+  }
+}
+
+///|
+fn clause_value(clause : Clause, assignment : Array[Int]) -> Int {
+  let mut unknown = false
+  for lit in clause.lits {
+    let value = lit_value(lit, assignment)
+    if value == 1 {
+      return 1
+    }
+    if value < 0 {
+      unknown = true
+    }
+  }
+  if unknown {
+    -1
+  } else {
+    0
+  }
+}
+
+///|
+pub fn Cnf::is_satisfied(self : Cnf, assignment : Array[Int]) -> Bool {
+  for clause in self.clauses {
+    if clause_value(clause, assignment) != 1 {
+      return false
+    }
+  }
+  true
+}
+
+///|
+fn find_unit(cnf : Cnf, assignment : Array[Int]) -> UnitSearch {
+  for clause in cnf.clauses {
+    let mut unknown_count = 0
+    let mut unit = { var_id: 1, negated: false }
+    let mut satisfied = false
+    for lit in clause.lits {
+      let value = lit_value(lit, assignment)
+      if value == 1 {
+        satisfied = true
+      } else if value < 0 {
+        unknown_count = unknown_count + 1
+        unit = lit
+      }
+    }
+    if !satisfied && unknown_count == 0 {
+      return { found: false, conflict: true, lit: unit }
+    }
+    if !satisfied && unknown_count == 1 {
+      return { found: true, conflict: false, lit: unit }
+    }
+  }
+  { found: false, conflict: false, lit: { var_id: 1, negated: false } }
+}
+
+///|
+fn copy_assignment(assignment : Array[Int]) -> Array[Int] {
+  let result : Array[Int] = []
+  for item in assignment {
+    result.push(item)
+  }
+  result
+}
+
+///|
+fn first_unassigned(assignment : Array[Int]) -> Int {
+  for i = 0; i < assignment.length(); i = i + 1 {
+    if assignment[i] < 0 {
+      return i
+    }
+  }
+  -1
+}
+
+///|
+fn assign_lit(assignment : Array[Int], lit : Lit) -> Bool {
+  let index = lit.var_id - 1
+  if index < 0 || index >= assignment.length() {
+    return false
+  }
+  let value = if lit.negated { 0 } else { 1 }
+  if assignment[index] >= 0 && assignment[index] != value {
+    false
+  } else {
+    assignment[index] = value
+    true
+  }
+}
+
+///|
+fn dpll(cnf : Cnf, assignment : Array[Int], trace : Array[String]) -> Bool {
+  let mut keep_propagating = true
+  while keep_propagating {
+    let unit = find_unit(cnf, assignment)
+    if unit.conflict {
+      trace.push("conflict")
+      return false
+    }
+    if unit.found {
+      trace.push("unit \{unit.lit.to_dimacs()}")
+      if !assign_lit(assignment, unit.lit) {
+        trace.push("conflict assignment")
+        return false
+      }
+    } else {
+      keep_propagating = false
+    }
+  }
+  if cnf.is_satisfied(assignment) {
+    trace.push("satisfied")
+    return true
+  }
+  let next = first_unassigned(assignment)
+  if next < 0 {
+    trace.push("conflict complete")
+    return false
+  }
+  let positive = copy_assignment(assignment)
+  positive[next] = 1
+  trace.push("decide \{next + 1}")
+  if dpll(cnf, positive, trace) {
+    for i = 0; i < assignment.length(); i = i + 1 {
+      assignment[i] = positive[i]
+    }
+    return true
+  }
+  let negative = copy_assignment(assignment)
+  negative[next] = 0
+  trace.push("decide -\{next + 1}")
+  if dpll(cnf, negative, trace) {
+    for i = 0; i < assignment.length(); i = i + 1 {
+      assignment[i] = negative[i]
+    }
+    return true
+  }
+  false
+}
+
+///|
+pub fn solve(cnf : Cnf) -> SolveResult {
+  let assignment = Array::make(cnf.var_count, -1)
+  let trace : Array[String] = []
+  let sat = dpll(cnf, assignment, trace)
+  { sat, decided: true, assignment, trace }
+}
+
+///|
+pub fn SolveResult::value_of(self : SolveResult, v : Var) -> Int {
+  let index = v.id - 1
+  if index < 0 || index >= self.assignment.length() {
+    -1
+  } else {
+    self.assignment[index]
+  }
+}
+
+///|
+pub fn SolveResult::to_json(self : SolveResult) -> String {
+  let buf = StringBuilder()
+  buf.write_string("{\"sat\":\{self.sat},\"assignment\":[")
+  for i = 0; i < self.assignment.length(); i = i + 1 {
+    if i > 0 {
+      buf.write_char(',')
+    }
+    buf.write_string("\{self.assignment[i]}")
+  }
+  buf.write_string("],\"trace\":[")
+  for i = 0; i < self.trace.length(); i = i + 1 {
+    if i > 0 {
+      buf.write_char(',')
+    }
+    buf.write_string("\"" + self.trace[i] + "\"")
+  }
+  buf.write_string("]}")
+  buf.to_string()
+}
+
+///|
+fn normalize_positive(value : Int, fallback : Int) -> Int {
+  if value > 0 {
+    value
+  } else {
+    fallback
+  }
+}

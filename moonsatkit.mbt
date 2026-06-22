@@ -288,6 +288,119 @@ pub fn Cnf::to_dimacs(self : Cnf) -> String {
 }
 
 ///|
+pub fn parse_dimacs(input : String) -> Cnf {
+  let clauses : Array[Clause] = []
+  let mut declared_vars = 0
+  let mut current : Array[Lit] = []
+  let tokens = split_ascii_tokens(input)
+  let mut i = 0
+  while i < tokens.length() {
+    let token = tokens[i]
+    if token == "c" {
+      while i < tokens.length() && tokens[i] != "\n" {
+        i = i + 1
+      }
+    } else if token == "p" && i + 3 < tokens.length() {
+      declared_vars = parse_int_token(tokens[i + 2])
+      i = i + 4
+      continue
+    } else {
+      let value = parse_int_token(token)
+      if value == 0 {
+        if current.length() > 0 {
+          clauses.push(Clause::new(current))
+          current = []
+        }
+      } else if value < 0 {
+        current.push({ var_id: -value, negated: true })
+      } else {
+        current.push({ var_id: value, negated: false })
+      }
+    }
+    i = i + 1
+  }
+  if current.length() > 0 {
+    clauses.push(Clause::new(current))
+  }
+  Cnf::new(declared_vars, clauses)
+}
+
+///|
+fn split_ascii_tokens(input : String) -> Array[String] {
+  let result : Array[String] = []
+  let mut start = 0
+  for i = 0; i < input.length(); i = i + 1 {
+    match input.get_char(i) {
+      Some(' ') | Some('\t') | Some('\r') | Some('\n') => {
+        if start < i {
+          result.push(input.unsafe_substring(start~, end=i))
+        }
+        match input.get_char(i) {
+          Some('\n') => result.push("\n")
+          _ => ()
+        }
+        start = i + 1
+      }
+      _ => ()
+    }
+  }
+  if start < input.length() {
+    result.push(input.unsafe_substring(start~, end=input.length()))
+  }
+  result
+}
+
+///|
+fn parse_int_token(token : String) -> Int {
+  if token.length() == 0 {
+    return 0
+  }
+  let mut sign = 1
+  let mut index = 0
+  if token.get_char(0) == Some('-') {
+    sign = -1
+    index = 1
+  }
+  let mut value = 0
+  while index < token.length() {
+    let ch = token.get_char(index)
+    match ch {
+      Some(c) => if c >= '0' && c <= '9' { value = value * 10 + char_digit(c) }
+      None => ()
+    }
+    index = index + 1
+  }
+  sign * value
+}
+
+///|
+fn char_digit(ch : Char) -> Int {
+  if ch == '0' {
+    0
+  } else if ch == '1' {
+    1
+  } else if ch == '2' {
+    2
+  } else if ch == '3' {
+    3
+  } else if ch == '4' {
+    4
+  } else if ch == '5' {
+    5
+  } else if ch == '6' {
+    6
+  } else if ch == '7' {
+    7
+  } else if ch == '8' {
+    8
+  } else if ch == '9' {
+    9
+  } else {
+    0
+  }
+}
+
+///|
 fn lit_value(lit : Lit, assignment : Array[Int]) -> Int {
   let index = lit.var_id - 1
   if index < 0 || index >= assignment.length() {
@@ -480,6 +593,22 @@ pub fn SolveResult::to_json(self : SolveResult) -> String {
     buf.write_string("\"" + self.trace[i] + "\"")
   }
   buf.write_string("]}")
+  buf.to_string()
+}
+
+///|
+pub fn SolveResult::assignment_dimacs(self : SolveResult) -> String {
+  let buf = StringBuilder()
+  if self.sat {
+    buf.write_string("s SATISFIABLE\nv ")
+    for i = 0; i < self.assignment.length(); i = i + 1 {
+      let lit = if self.assignment[i] == 1 { i + 1 } else { -(i + 1) }
+      buf.write_string("\{lit} ")
+    }
+    buf.write_string("0\n")
+  } else {
+    buf.write_string("s UNSATISFIABLE\n")
+  }
   buf.to_string()
 }
 

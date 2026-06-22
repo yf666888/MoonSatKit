@@ -131,3 +131,21 @@ test "sequential at most k allows solutions within bound" {
   let result = @moonsatkit.solve(builder.cnf())
   assert_true(result.sat)
 }
+
+///|
+test "dimacs parser reads clauses and solver assignment export" {
+  let cnf = @moonsatkit.parse_dimacs("c demo\np cnf 2 2\n1 2 0\n-1 0\n")
+  assert_eq(cnf.var_count, 2)
+  assert_eq(cnf.clause_count(), 2)
+  let result = @moonsatkit.solve(cnf)
+  assert_true(result.sat)
+  assert_true(result.assignment_dimacs().contains("s SATISFIABLE"))
+}
+
+///|
+test "dimacs parser accepts clauses without final newline" {
+  let cnf = @moonsatkit.parse_dimacs("p cnf 1 1\n-1 0")
+  let result = @moonsatkit.solve(cnf)
+  assert_true(result.sat)
+  assert_eq(result.assignment[0], 0)
+}

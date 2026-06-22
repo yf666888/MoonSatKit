@@ -1,0 +1,2 @@
+moon fmt --check
+moon test

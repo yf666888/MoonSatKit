@@ -10,3 +10,4 @@
 - 添加 DIMACS CNF 导出、DIMACS CNF 解析和 assignment 导出。
 - 添加小型可解释 DPLL 求解器，输出 unit / decision / conflict trace。
 - 添加 CnfStats 统计摘要、CLI 演示、测试、设计文档和相关项目差异说明。
+- 添加 N 皇后 SAT 编码示例，用于展示组合约束建模能力。

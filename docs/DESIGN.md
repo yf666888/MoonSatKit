@@ -11,6 +11,7 @@ MoonSatKit 的目标不是实现最大规模 SAT 求解性能，而是提供 Moo
 - `DIMACS`：与外部工具交换 CNF 和 assignment。
 - `DPLL`：小型可解释求解器，用于测试、教学和小规模验证。
 - `CnfStats`：输出变量、子句、文字数量和最大子句长度。
+- `encode_n_queens`：展示如何把组合约束问题编码为 SAT。
 
 ## 编码策略
 
@@ -19,6 +20,8 @@ MoonSatKit 的目标不是实现最大规模 SAT 求解性能，而是提供 Moo
 `at_most_k_sequential` 使用顺序计数器思想，为每个输入位置和计数层创建辅助变量，避免组合爆炸，适合需要更深工作量的 cardinality constraint。
 
 `and_gate` 与 `or_gate` 使用 Tseitin 风格双向约束，将布尔门转换为 CNF，便于后续接入公式编码。
+
+`encode_n_queens` 使用行 exactly-one、列 at-most-one 与对角线互斥子句，展示配置约束之外的组合问题建模方式。
 
 ## 求解策略
 

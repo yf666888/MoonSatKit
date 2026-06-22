@@ -12,6 +12,7 @@ MoonSatKit 是一个面向 MoonBit 的 SAT 建模、CNF 编码、DIMACS 交换�
 - 约束编码：at least one、at most one、exactly one、implication、equivalence
 - 顺序计数器：`at_most_k_sequential`
 - Tseitin 风格门编码：`and_gate`、`or_gate`
+- 组合问题编码：`encode_n_queens`
 - 可解释小型 DPLL：输出 SAT / UNSAT、assignment 与 trace
 - Trace：记录 unit propagation、decision、conflict
 - CnfStats：统计变量、子句、文字数量和最大子句长度
@@ -36,6 +37,13 @@ let a = builder.new_var("a")
 let b = builder.new_var("b")
 builder.exactly_one([a, b])
 let result = @moonsatkit.solve(builder.cnf())
+```
+
+N 皇后示例：
+
+```moonbit nocheck
+let cnf = @moonsatkit.encode_n_queens(4)
+let result = @moonsatkit.solve(cnf)
 ```
 
 ## 文档

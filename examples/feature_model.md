@@ -18,3 +18,5 @@ moon run cmd/main
 - DIMACS CNF
 - DPLL trace
 - SAT assignment
+
+另一个内置示例是 `encode_n_queens(4)`，可用于验证行、列和对角线约束编码。

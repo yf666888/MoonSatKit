@@ -12,6 +12,7 @@ MoonSatKit 按公开仓库持续开发方式推进，核心证据包括提交记
 - Tseitin 风格 and/or 门编码
 - DIMACS 导入导出
 - 可解释 DPLL 求解
+- N 皇后 SAT 编码
 - CLI 演示
 - 相关项目差异说明
 
@@ -19,7 +20,7 @@ MoonSatKit 按公开仓库持续开发方式推进，核心证据包括提交记
 
 1. 支持 Tseitin 公式 AST。
 2. 支持 pseudo-Boolean 编码。
-3. 增加 N-Queens / feature model 示例。
+3. 增加 Sudoku / graph coloring 示例。
 4. 增加 watched literals 教学实现。
 5. 增加与外部 solver 的 DIMACS 对照脚本。
 

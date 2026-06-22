@@ -613,6 +613,58 @@ pub fn SolveResult::assignment_dimacs(self : SolveResult) -> String {
 }
 
 ///|
+pub fn encode_n_queens(size : Int) -> Cnf {
+  let n = normalize_positive(size, 1)
+  let builder = CnfBuilder::new()
+  let vars : Array[Var] = []
+  for row = 0; row < n; row = row + 1 {
+    for col = 0; col < n; col = col + 1 {
+      vars.push(builder.new_var("q_\{row}_\{col}"))
+    }
+  }
+  for row = 0; row < n; row = row + 1 {
+    let row_vars : Array[Var] = []
+    for col = 0; col < n; col = col + 1 {
+      row_vars.push(queen_at(vars, n, row, col))
+    }
+    builder.exactly_one(row_vars)
+  }
+  for col = 0; col < n; col = col + 1 {
+    let col_vars : Array[Var] = []
+    for row = 0; row < n; row = row + 1 {
+      col_vars.push(queen_at(vars, n, row, col))
+    }
+    builder.at_most_one_pairwise(col_vars)
+  }
+  for a = 0; a < vars.length(); a = a + 1 {
+    let row_a = a / n
+    let col_a = a % n
+    for b = a + 1; b < vars.length(); b = b + 1 {
+      let row_b = b / n
+      let col_b = b % n
+      if abs_int(row_a - row_b) == abs_int(col_a - col_b) {
+        builder.add_clause([Lit::neg(vars[a]), Lit::neg(vars[b])])
+      }
+    }
+  }
+  builder.cnf()
+}
+
+///|
+fn queen_at(vars : Array[Var], size : Int, row : Int, col : Int) -> Var {
+  vars[row * size + col]
+}
+
+///|
+fn abs_int(value : Int) -> Int {
+  if value < 0 {
+    -value
+  } else {
+    value
+  }
+}
+
+///|
 fn normalize_positive(value : Int, fallback : Int) -> Int {
   if value > 0 {
     value

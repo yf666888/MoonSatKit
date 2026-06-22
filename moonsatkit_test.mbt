@@ -149,3 +149,20 @@ test "dimacs parser accepts clauses without final newline" {
   assert_true(result.sat)
   assert_eq(result.assignment[0], 0)
 }
+
+///|
+test "n queens encoder creates solvable four queen instance" {
+  let cnf = @moonsatkit.encode_n_queens(4)
+  let stats = cnf.stats()
+  assert_eq(cnf.var_count, 16)
+  assert_true(stats.clauses > 0)
+  let result = @moonsatkit.solve(cnf)
+  assert_true(result.sat)
+}
+
+///|
+test "n queens encoder reports unsat for impossible three queen instance" {
+  let cnf = @moonsatkit.encode_n_queens(3)
+  let result = @moonsatkit.solve(cnf)
+  assert_false(result.sat)
+}

@@ -1,0 +1,7 @@
+import {
+  "yf666888/moonsatkit" @sat,
+}
+
+options(
+  "is-main": true,
+)

@@ -1,0 +1,110 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "yf666888/moonsatkit"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn encode_n_queens(Int) -> Cnf
+
+pub fn minimal_unsat_core(Cnf, Array[Lit]) -> UnsatCoreReport
+
+pub fn parse_dimacs(String) -> Cnf
+
+pub fn solve(Cnf) -> SolveResult
+
+pub fn solve_with_assumptions(Cnf, Array[Lit]) -> SolveResult
+
+// Errors
+
+// Types and methods
+pub(all) struct Clause {
+  lits : Array[Lit]
+} derive(@debug.Debug)
+pub fn Clause::len(Self) -> Int
+pub fn Clause::new(Array[Lit]) -> Self
+pub fn Clause::unit(Lit) -> Self
+
+pub(all) struct Cnf {
+  var_count : Int
+  clauses : Array[Clause]
+} derive(@debug.Debug)
+pub fn Cnf::clause_count(Self) -> Int
+pub fn Cnf::is_satisfied(Self, Array[Int]) -> Bool
+pub fn Cnf::new(Int, Array[Clause]) -> Self
+pub fn Cnf::stats(Self) -> CnfStats
+pub fn Cnf::to_dimacs(Self) -> String
+
+pub(all) struct CnfBuilder {
+  names : Array[String]
+  clauses : Array[Clause]
+} derive(@debug.Debug)
+pub fn CnfBuilder::add_clause(Self, Array[Lit]) -> Unit
+pub fn CnfBuilder::and_gate(Self, Var, Array[Var]) -> Unit
+pub fn CnfBuilder::at_least_one(Self, Array[Var]) -> Unit
+pub fn CnfBuilder::at_most_k_sequential(Self, Array[Var], Int, prefix? : String) -> Unit
+pub fn CnfBuilder::at_most_one_pairwise(Self, Array[Var]) -> Unit
+pub fn CnfBuilder::cnf(Self) -> Cnf
+pub fn CnfBuilder::equivalent(Self, Var, Var) -> Unit
+pub fn CnfBuilder::exactly_one(Self, Array[Var]) -> Unit
+pub fn CnfBuilder::implies(Self, Var, Var) -> Unit
+pub fn CnfBuilder::new() -> Self
+pub fn CnfBuilder::new_var(Self, String) -> Var
+pub fn CnfBuilder::or_gate(Self, Var, Array[Var]) -> Unit
+pub fn CnfBuilder::require_literal(Self, Lit) -> Unit
+
+pub(all) struct CnfStats {
+  vars : Int
+  clauses : Int
+  literals : Int
+  max_clause_len : Int
+} derive(Eq, @debug.Debug)
+pub fn CnfStats::to_json(Self) -> String
+
+pub(all) struct Lit {
+  var_id : Int
+  negated : Bool
+} derive(Eq, @debug.Debug)
+pub fn Lit::neg(Var) -> Self
+pub fn Lit::not(Self) -> Self
+pub fn Lit::pos(Var) -> Self
+pub fn Lit::to_dimacs(Self) -> Int
+
+pub(all) struct SolveResult {
+  sat : Bool
+  decided : Bool
+  assignment : Array[Int]
+  trace : Array[String]
+} derive(@debug.Debug)
+pub fn SolveResult::assignment_dimacs(Self) -> String
+pub fn SolveResult::to_json(Self) -> String
+pub fn SolveResult::value_of(Self, Var) -> Int
+
+pub(all) struct UnitSearch {
+  found : Bool
+  conflict : Bool
+  lit : Lit
+} derive(Eq, @debug.Debug)
+
+pub(all) struct UnsatCoreReport {
+  valid : Bool
+  unsat : Bool
+  assumptions : Array[Lit]
+  core : Array[Lit]
+  minimal : Bool
+  solver_calls : Int
+  message : String
+} derive(@debug.Debug)
+pub fn UnsatCoreReport::to_json(Self) -> String
+
+pub(all) struct Var {
+  id : Int
+  name : String
+} derive(Eq, @debug.Debug)
+pub fn Var::new(Int, String) -> Self
+
+// Type aliases
+
+// Traits
+

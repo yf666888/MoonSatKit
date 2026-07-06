@@ -1,6 +1,6 @@
 name = "yf666888/moonsatkit"
 
-version = "0.1.0"
+version = "0.2.0"
 
 readme = "README.mbt.md"
 
@@ -10,4 +10,4 @@ license = "Apache-2.0"
 
 keywords = [ "sat", "cnf", "dimacs", "constraint", "solver" ]
 
-description = "A backend-neutral SAT modeling, CNF encoding, DIMACS, and explainable DPLL toolkit for MoonBit."
+description = "Backend-neutral SAT modeling with temporary assumptions and explainable minimal conflict cores for MoonBit."

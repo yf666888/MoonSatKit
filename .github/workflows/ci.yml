@@ -7,15 +7,23 @@ on:
 jobs:
   moonbit:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [native, js, wasm, wasm-gc]
     steps:
       - uses: actions/checkout@v4
-      - name: Install MoonBit
-        run: |
-          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
-          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - uses: hustcer/setup-moonbit@v1
       - name: Format check
         run: moon fmt --check
+      - name: Check
+        run: moon check --target ${{ matrix.target }}
       - name: Test
-        run: moon test
-      - name: CLI smoke test
-        run: moon run cmd/main
+        run: moon test --target ${{ matrix.target }}
+      - name: Native demonstrations
+        if: matrix.target == 'native'
+        run: |
+          moon run --target native cmd/main
+          moon run --target native cmd/bench
+          moon info
+          git diff --exit-code

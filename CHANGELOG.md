@@ -1,13 +1,13 @@
 # Changelog
 
-## 0.1.0 - 2026-06-22
+## 0.2.0
 
-- 初始化 MoonSatKit 项目结构。
-- 添加 Var、Lit、Clause、Cnf、CnfBuilder 等 SAT 基础模型。
-- 添加 exactly-one、at-most-one、implication、equivalence 约束编码。
-- 添加 Tseitin 风格 and/or 门编码。
-- 添加 sequential counter at-most-k 编码。
-- 添加 DIMACS CNF 导出、DIMACS CNF 解析和 assignment 导出。
-- 添加小型可解释 DPLL 求解器，输出 unit / decision / conflict trace。
-- 添加 CnfStats 统计摘要、CLI 演示、测试、设计文档和相关项目差异说明。
-- 添加 N 皇后 SAT 编码示例，用于展示组合约束建模能力。
+- 新增不修改原始 CNF 的临时假设求解。
+- 新增确定性 deletion-minimal UNSAT core 与结构化报告。
+- 新增 7 个冲突诊断测试、配置冲突演示和确定性基准负载。
+- CI 扩展到 Native、JavaScript、Wasm、Wasm-GC。
+- 明确与社区 CDCL 求解器的互补边界和算法保证。
+
+## 0.1.0
+
+- 首次公开版本：CNF 建模、常用编码、DIMACS 和可解释 DPLL。
